@@ -14,25 +14,30 @@ import {
   Tray,
 } from "electron";
 
-import type { BridgeStatus, ConnectionResult } from "@windows-app/electron";
+import type { BridgeStatus, ConnectionResult, RelaySettings } from "@windows-app/electron";
 import { desktopChannels, portSchema, rendererOrigin } from "@windows-app/electron";
 
-import { TranslationBridge, defaultModel } from "#src/main/bridge.ts";
+import { TranslationBridge } from "#src/main/bridge.ts";
 import { setupIpc } from "#src/main/ipc.ts";
+import { loadRelayEngine } from "#src/main/relay.ts";
 import { parseLoopbackOrigin } from "#src/main/renderer-route.ts";
 import { serveRenderer } from "#src/main/renderer.ts";
 import {
   loadPort,
+  loadRelay,
   log,
   logFile,
   savePort,
+  saveRelay,
   setStartup,
   startupEnabled,
 } from "#src/main/settings.ts";
 import { createMainWindow } from "#src/main/window.ts";
 
 app.setName("Index Translate");
-const userData = path.join(app.getPath("appData"), "IndexTranslateBridge");
+const userData =
+  app.commandLine.getSwitchValue("user-data-dir") ||
+  path.join(app.getPath("appData"), "IndexTranslateBridge");
 mkdirSync(userData, { recursive: true });
 app.setPath("userData", userData);
 app.setAppUserModelId("io.chxpro.indextranslatebridge");
@@ -44,6 +49,7 @@ let window: BrowserWindow | null = null;
 let tray: Tray | null = null;
 let bridge: TranslationBridge;
 let quitting = false;
+let workbench: BrowserWindow | null = null;
 const assetDirectory = app.isPackaged
   ? path.join(process.resourcesPath, "assets")
   : path.join(import.meta.dirname, "../../assets");
@@ -58,6 +64,7 @@ const status = (): BridgeStatus => ({
   launchAtLogin: app.isPackaged && startupEnabled(),
   canSetStartup: app.isPackaged,
   version: app.getVersion(),
+  relay: bridge.relaySettings,
 });
 
 const open = () => {
@@ -84,14 +91,48 @@ const showError = (error: unknown) => {
   dialog.showErrorBox("Index Translate", message);
 };
 const act = (operation: () => void | Promise<unknown>) => {
-  Promise.resolve().then(operation).catch(showError);
+  void Promise.resolve().then(operation).catch(showError);
 };
-const copy = () => {
-  clipboard.writeText(bridge.endpoint);
+const copyEndpoint = async (protocol: "openai" | "deeplx" | "deepl" = "openai") => {
+  const paths = { openai: "/v1/chat/completions", deeplx: "/translate", deepl: "/v2/translate" };
+  await clipboard.writeText(`http://127.0.0.1:${bridge.port}${paths[protocol]}`);
 };
+const copy = () => act(() => copyEndpoint());
 const openLogs = async () => {
   const error = await shell.openPath(logFile());
   if (error) throw new Error(error);
+};
+
+const openWorkbench = () => {
+  if (bridge.phase !== "running") throw new Error("请先启动本地服务。");
+  if (workbench && !workbench.isDestroyed()) {
+    workbench.show();
+    workbench.focus();
+    return;
+  }
+  const origin = `http://127.0.0.1:${bridge.port}`;
+  workbench = new BrowserWindow({
+    width: 1080,
+    height: 800,
+    minWidth: 480,
+    minHeight: 600,
+    title: "翻译工作台",
+    autoHideMenuBar: true,
+    webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false },
+  });
+  workbench.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  workbench.webContents.on("will-navigate", (event, target) => {
+    if (new URL(target).origin !== origin) event.preventDefault();
+  });
+  workbench.on("closed", () => {
+    workbench = null;
+  });
+  void workbench.loadURL(origin + "/index.html").catch(showError);
+};
+const setRelay = (settings: RelaySettings) => {
+  saveRelay(settings);
+  bridge.configureRelay(settings);
+  update();
 };
 
 const update = () => {
@@ -115,6 +156,7 @@ const update = () => {
       },
       { type: "separator" },
       { label: "打开状态面板", click: open },
+      { label: "翻译工作台", enabled: running, click: () => act(openWorkbench) },
       { label: "复制接口地址", click: copy },
       {
         label: running ? "停止服务" : "启动服务",
@@ -149,6 +191,7 @@ const setPort = async (port: number) => {
   const running = bridge.phase === "running";
   savePort(port);
   await bridge.stop();
+  workbench?.close();
   bridge.port = port;
   bridge.error = "";
   bridge.phase = "stopped";
@@ -163,8 +206,14 @@ const testConnection = async (): Promise<ConnectionResult> => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: defaultModel,
-        messages: [{ role: "user", content: "请将 Hello 翻译成中文，只输出译文。" }],
+        model: bridge.relaySettings.channel === "bilibili" ? bridge.relaySettings.model : "auto",
+        messages: [
+          {
+            role: "system",
+            content: "Translate into Simplified Chinese. Output only the translation.",
+          },
+          { role: "user", content: "Hello" },
+        ],
         max_tokens: 64,
         stream: false,
       }),
@@ -197,11 +246,14 @@ const testConnection = async (): Promise<ConnectionResult> => {
 
 const start = async () => {
   log("Index Translate " + app.getVersion() + " starting");
-  bridge = new TranslationBridge(
-    loadPort(),
-    (url, init) => net.fetch(url, { ...init, bypassCustomProtocolHandlers: true }),
-    log,
-  );
+  const fetcher = (url: string, init: RequestInit) =>
+    net.fetch(url, { ...init, bypassCustomProtocolHandlers: true });
+  const engineDirectory = app.isPackaged
+    ? path.join(process.resourcesPath, "relay-engine")
+    : path.join(import.meta.dirname, "../../../../vendor/relay-translate");
+  const relay = await loadRelayEngine(engineDirectory, fetcher, log);
+  bridge = new TranslationBridge(loadPort(), fetcher, log, relay);
+  bridge.configureRelay(loadRelay());
   if (!devOrigin) serveRenderer({ rendererRoot: path.join(import.meta.dirname, "../renderer") });
   setupIpc(devOrigin, {
     status,
@@ -212,9 +264,11 @@ const start = async () => {
       setStartup(enabled);
       update();
     },
-    copyEndpoint: copy,
+    copyEndpoint,
     testConnection,
     openLogs,
+    setRelay,
+    openWorkbench,
     hide: () => {
       window?.close();
     },

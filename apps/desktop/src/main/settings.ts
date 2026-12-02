@@ -11,7 +11,8 @@ import path from "node:path";
 
 import { app } from "electron";
 
-import { portSchema } from "@windows-app/electron";
+import type { RelaySettings } from "@windows-app/electron";
+import { portSchema, relaySettingsSchema } from "@windows-app/electron";
 
 import { defaultPort } from "#src/main/bridge.ts";
 
@@ -45,6 +46,16 @@ export const savePort = (port: number) => {
     JSON.stringify({ port }, null, 2),
     "utf8",
   );
+};
+
+const relayFile = () => path.join(settingsDirectory(), "channels.json");
+export const loadRelay = (): RelaySettings => {
+  if (!existsSync(relayFile())) return relaySettingsSchema.parse({});
+  return relaySettingsSchema.parse(JSON.parse(readFileSync(relayFile(), "utf8")));
+};
+export const saveRelay = (settings: RelaySettings) => {
+  mkdirSync(settingsDirectory(), { recursive: true });
+  writeFileSync(relayFile(), JSON.stringify(relaySettingsSchema.parse(settings), null, 2), "utf8");
 };
 
 const executable = () => process.env.PORTABLE_EXECUTABLE_FILE ?? process.execPath;

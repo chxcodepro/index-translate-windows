@@ -2,6 +2,11 @@ import { expect, test } from "vite-plus/test";
 
 import { TranslationBridge, clientAgent, defaultModel } from "./bridge.ts";
 
+const requestBody = (init?: RequestInit): unknown => {
+  if (typeof init?.body !== "string") throw new Error("Expected a JSON request body");
+  return JSON.parse(init.body);
+};
+
 test("browser requests use the public API headers and retain image input", async () => {
   let sent: RequestInit | undefined;
   let sentUrl = "";
@@ -37,7 +42,7 @@ test("browser requests use the public API headers and retain image input", async
     expect(headers.get("user-agent")).toBe(clientAgent);
     expect(headers.has("origin")).toBe(false);
     expect(headers.has("authorization")).toBe(false);
-    expect(JSON.parse(String(sent?.body))).toMatchObject({
+    expect(requestBody(sent)).toMatchObject({
       temperature: 0,
       chat_template_kwargs: { enable_thinking: false },
       messages: [{ role: "user", content }],
@@ -53,7 +58,7 @@ test("SSE bytes and explicit generation settings pass through unchanged", async 
   const bridge = new TranslationBridge(
     0,
     async (_url, init) => {
-      expect(JSON.parse(String(init.body))).toMatchObject({
+      expect(requestBody(init)).toMatchObject({
         temperature: 0.4,
         chat_template_kwargs: { enable_thinking: true },
         stream: true,
@@ -75,6 +80,97 @@ test("SSE bytes and explicit generation settings pass through unchanged", async 
       }),
     });
     expect(await response.text()).toBe(sse);
+  } finally {
+    await bridge.stop();
+  }
+});
+
+test("Relay selection retains explicit Index models and the Responses payload", async () => {
+  let sent: RequestInit | undefined;
+  let sentUrl = "";
+  let relayed = false;
+  const bridge = new TranslationBridge(
+    0,
+    async (url, init) => {
+      sentUrl = url;
+      sent = init;
+      return Response.json({ id: "response" });
+    },
+    () => {},
+    {
+      configure() {},
+      async handle() {
+        relayed = true;
+      },
+    },
+  );
+  bridge.configureRelay({ channel: "google", model: defaultModel, fallback: true });
+  await bridge.start();
+  const input = [
+    {
+      role: "user",
+      content: [
+        { type: "input_text", text: "Translate" },
+        { type: "input_image", image_url: "data:image/png;base64,example" },
+      ],
+    },
+  ];
+  try {
+    const response = await fetch(bridge.endpoint.replace("/chat/completions", "/responses"), {
+      method: "POST",
+      body: JSON.stringify({
+        model: "Index-Translate-9B",
+        input,
+        temperature: 0.4,
+        metadata: { job: "translation" },
+        chat_template_kwargs: { enable_thinking: true },
+      }),
+    });
+    expect(response.status).toBe(200);
+    expect(relayed).toBe(false);
+    expect(sentUrl).toBe("https://index-translate.bilibili.com/v1/responses");
+    expect(requestBody(sent)).toEqual({
+      model: "Index-Translate-9B",
+      input,
+      temperature: 0.4,
+      metadata: { job: "translation" },
+      chat_template_kwargs: { enable_thinking: true },
+    });
+  } finally {
+    await bridge.stop();
+  }
+});
+
+test("machine models reach Relay with the complete original messages", async () => {
+  let body: unknown;
+  const bridge = new TranslationBridge(
+    0,
+    async () => {
+      throw new Error("Unexpected Index request");
+    },
+    () => {},
+    {
+      configure() {},
+      async handle(_request, response, supplied) {
+        body = JSON.parse(supplied?.toString("utf8") ?? "null");
+        response.writeHead(200, { "Content-Type": "application/json" });
+        response.end(JSON.stringify({ choices: [{ message: { content: "第一段\n\n第二段" } }] }));
+      },
+    },
+  );
+  await bridge.start();
+  const messages = [
+    { role: "system", content: "Translate into Chinese." },
+    { role: "user", content: "First paragraph.\n\nSecond paragraph." },
+  ];
+  try {
+    const response = await fetch(bridge.endpoint, {
+      method: "POST",
+      body: JSON.stringify({ model: "google/mt", messages, stream: false }),
+    });
+    expect(response.status).toBe(200);
+    expect(body).toEqual({ model: "google/mt", messages, stream: false });
+    expect(bridge.requests).toBe(1);
   } finally {
     await bridge.stop();
   }

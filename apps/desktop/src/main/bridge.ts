@@ -2,6 +2,10 @@ import { EventEmitter, once } from "node:events";
 import { createServer } from "node:http";
 import type { IncomingMessage, Server, ServerResponse } from "node:http";
 
+import type { RelaySettings } from "@windows-app/electron";
+
+import type { RelayAdapter } from "./relay.ts";
+
 export const defaultPort = 18765;
 export const defaultModel = "Index-Translate-35B-A3B";
 export const upstreamBase = "https://index-translate.bilibili.com/v1";
@@ -27,11 +31,20 @@ export class TranslationBridge extends EventEmitter {
   port: number;
   private fetcher: Fetcher;
   private log: Logger;
-  constructor(port: number, fetcher: Fetcher, log: Logger) {
+  relaySettings: RelaySettings = { channel: "bilibili", model: defaultModel, fallback: true };
+  private relay?: RelayAdapter;
+  constructor(port: number, fetcher: Fetcher, log: Logger, relay?: RelayAdapter) {
     super();
     this.port = port;
     this.fetcher = fetcher;
     this.log = log;
+    this.relay = relay;
+  }
+
+  configureRelay(settings: RelaySettings) {
+    this.relaySettings = settings;
+    this.relay?.configure(settings);
+    this.changed();
   }
 
   get endpoint() {
@@ -116,7 +129,16 @@ export class TranslationBridge extends EventEmitter {
     if (request.method === "GET" && ["/v1/models", "/models"].includes(pathname)) {
       this.json(response, 200, {
         object: "list",
-        data: models.map((id) => ({ id, object: "model", owned_by: "IndexTeam" })),
+        data: [
+          ...models,
+          ...(this.relay
+            ? ["auto", "bilibili/llm", "microsoft/mt", "google/mt", "volcengine/mt"]
+            : []),
+        ].map((id) => ({
+          id,
+          object: "model",
+          owned_by: id.includes("/") || id === "auto" ? "Relay" : "IndexTeam",
+        })),
       });
       return;
     }
@@ -129,6 +151,24 @@ export class TranslationBridge extends EventEmitter {
       return;
     }
     const route = pathname.startsWith("/v1/") ? pathname.slice(3) : pathname;
+    if (this.relay && !paths.has(route)) {
+      if (request.method === "POST") {
+        this.requests++;
+        this.active++;
+        this.changed();
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          this.active--;
+          this.changed();
+        };
+        response.once("finish", finish);
+        response.once("close", finish);
+      }
+      await this.relay.handle(request, response);
+      return;
+    }
     if (request.method !== "POST" || !paths.has(route)) {
       this.json(response, 404, { error: { message: "接口不存在。" } });
       return;
@@ -162,6 +202,18 @@ export class TranslationBridge extends EventEmitter {
         this.json(response, 400, { error: { message: "请求体需要 JSON 对象。" } });
         return;
       }
+      const model = typeof payload.model === "string" ? payload.model : "";
+      const channelModel = /^(?:microsoft|google|volcengine|mt|llm|upstream|custom)(?:\/|$)/i.test(
+        model,
+      );
+      const defaultMachine =
+        (!model || model === "auto") && this.relaySettings.channel !== "bilibili";
+      if (this.relay && route !== "/responses" && (channelModel || defaultMachine)) {
+        await this.relay.handle(request, response, Buffer.from(JSON.stringify(payload)));
+        return;
+      }
+      if (!model || model === "auto" || /^(?:bilibili|bili)(?:\/|$)/i.test(model))
+        payload.model = this.relaySettings.model;
       const template = object(payload.chat_template_kwargs) ? payload.chat_template_kwargs : {};
       payload.chat_template_kwargs = { enable_thinking: false, ...template };
       if (payload.temperature === undefined || payload.temperature === null)

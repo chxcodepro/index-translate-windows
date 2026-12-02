@@ -17,9 +17,19 @@ export const desktopChannels = {
   test: "bridge:test",
   logs: "bridge:logs",
   hide: "bridge:hide",
+  relay: "bridge:relay",
+  workbench: "bridge:workbench",
 } as const;
 
 export const portSchema = z.number().int().min(1024).max(65535);
+export const relaySettingsSchema = z.object({
+  channel: z.enum(["bilibili", "microsoft", "google", "volcengine"]).default("bilibili"),
+  model: z
+    .enum(["Index-Translate-35B-A3B", "Index-Translate-9B", "Index-Translate-2B"])
+    .default("Index-Translate-35B-A3B"),
+  fallback: z.boolean().default(true),
+});
+export type RelaySettings = z.infer<typeof relaySettingsSchema>;
 export const bridgeStatusSchema = z.object({
   phase: z.enum(["starting", "running", "stopping", "stopped", "error"]),
   port: portSchema,
@@ -30,6 +40,7 @@ export const bridgeStatusSchema = z.object({
   launchAtLogin: z.boolean(),
   canSetStartup: z.boolean(),
   version: z.string(),
+  relay: relaySettingsSchema,
 });
 export const connectionResultSchema = z.object({ ok: z.boolean(), message: z.string() });
 export type BridgeStatus = z.infer<typeof bridgeStatusSchema>;
@@ -51,9 +62,11 @@ export interface DesktopApi {
   stop: () => Promise<BridgeStatus>;
   setPort: (port: number) => Promise<BridgeStatus>;
   setStartup: (enabled: boolean) => Promise<BridgeStatus>;
-  copyEndpoint: () => Promise<void>;
+  copyEndpoint: (protocol?: "openai" | "deeplx" | "deepl") => Promise<void>;
   testConnection: () => Promise<ConnectionResult>;
   openLogs: () => Promise<void>;
   hide: () => Promise<void>;
+  setRelay: (settings: RelaySettings) => Promise<BridgeStatus>;
+  openWorkbench: () => Promise<void>;
   onStatus: (callback: (status: BridgeStatus) => void) => () => void;
 }

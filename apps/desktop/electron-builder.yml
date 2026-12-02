@@ -13,6 +13,8 @@ extraResources:
     to: assets
   - from: ../../vendor/index-translate
     to: licenses/index-translate
+  - from: ../../vendor/relay-translate
+    to: relay-engine
 mac:
   category: public.app-category.developer-tools
   target:

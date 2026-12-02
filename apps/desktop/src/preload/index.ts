@@ -18,11 +18,14 @@ const desktop: DesktopApi = {
     bridgeStatusSchema.parse(await ipcRenderer.invoke(desktopChannels.port, port)),
   setStartup: async (enabled) =>
     bridgeStatusSchema.parse(await ipcRenderer.invoke(desktopChannels.startup, enabled)),
-  copyEndpoint: () => ipcRenderer.invoke(desktopChannels.copy),
+  copyEndpoint: (protocol) => ipcRenderer.invoke(desktopChannels.copy, protocol),
   testConnection: async () =>
     connectionResultSchema.parse(await ipcRenderer.invoke(desktopChannels.test)),
   openLogs: () => ipcRenderer.invoke(desktopChannels.logs),
   hide: () => ipcRenderer.invoke(desktopChannels.hide),
+  setRelay: async (settings) =>
+    bridgeStatusSchema.parse(await ipcRenderer.invoke(desktopChannels.relay, settings)),
+  openWorkbench: () => ipcRenderer.invoke(desktopChannels.workbench),
   onStatus: (callback) => {
     const listener = (_event: Electron.IpcRendererEvent, value: unknown) =>
       callback(bridgeStatusSchema.parse(value));

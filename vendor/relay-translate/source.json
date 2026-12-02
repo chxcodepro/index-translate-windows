@@ -1,0 +1,13 @@
+{
+  "repository": "https://github.com/firice/relay-translate",
+  "revision": "12f371e9460fd4d085c064155439ab73a4a4616e",
+  "license": "MIT",
+  "localChanges": [
+    "Export HTTP handler and server factories; the existing Windows bridge owns listening and shutdown",
+    "Inject Chromium fetch and application log sink",
+    "Retain the original translation workbench with local interface addresses and accurate privacy copy",
+    "Preserve all paragraphs when extracting OpenAI translation text",
+    "Allow per-request fallback control for channel comparisons",
+    "Honor disabled logging"
+  ]
+}

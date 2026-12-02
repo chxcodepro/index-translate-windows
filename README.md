@@ -4,8 +4,8 @@ Windows 本地翻译代理，连接 [Index-Translate](https://github.com/bilibil
 
 ## 下载
 
-- [便携版 EXE](https://github.com/chxcodepro/index-translate-windows/releases/latest/download/Index-Translate-1.0.0-x64.exe)：放到固定目录后直接运行。
-- [安装版 EXE](https://github.com/chxcodepro/index-translate-windows/releases/latest/download/Index-Translate-Setup-1.0.0-x64.exe)：安装到当前用户目录。
+- [便携版 EXE](https://github.com/chxcodepro/index-translate-windows/releases/latest/download/Index-Translate-1.1.0-x64.exe)：放到固定目录后直接运行。
+- [安装版 EXE](https://github.com/chxcodepro/index-translate-windows/releases/latest/download/Index-Translate-Setup-1.1.0-x64.exe)：安装到当前用户目录。
 - [全部 Releases](https://github.com/chxcodepro/index-translate-windows/releases)
 
 支持 Windows x64。
@@ -30,6 +30,22 @@ Windows 本地翻译代理，连接 [Index-Translate](https://github.com/bilibil
 在面板或托盘菜单开启「开机自启」，程序会在当前用户登录 Windows 后静默启动。关闭该选项会移除程序自己的登录项。
 
 便携版请先放到固定目录再开启自启。移动 EXE 后，在新位置重新设置自启，更新启动路径。
+
+## 多渠道翻译
+
+原有 Index-Translate 接口、图片消息、Responses、SSE 和显式生成参数继续保留。新增微软 Edge、Google、火山引擎翻译渠道，以及 DeepLX / DeepL 接口。
+
+面板可选择默认渠道与 B站模型。客户端模型填 `auto` 时使用面板选择；填写具体 Index-Translate 模型时继续直连原 B站通道。也可用 `microsoft/mt`、`google/mt`、`volcengine/mt` 指定渠道。
+
+| 接口   | 默认地址                                     |
+| ------ | -------------------------------------------- |
+| OpenAI | `http://127.0.0.1:18765/v1/chat/completions` |
+| DeepLX | `http://127.0.0.1:18765/translate`           |
+| DeepL  | `http://127.0.0.1:18765/v2/translate`        |
+
+「翻译工作台」提供机器翻译、大模型翻译、模型选择、多渠道对比、译文复制和接口示例。DeepLX 与新增机器翻译通道支持失败自动切换、长文本分块和 HTML 处理。渠道设置保存在原配置目录的 `channels.json`，原来的端口配置和登录项沿用。
+
+翻译原文会发送至所选上游；自动切换可能依次请求多个提供方。免费通道的可用性取决于上游服务和网络。
 
 ## 运行信息
 
@@ -62,6 +78,8 @@ vp run package:desktop
 ## 来源与许可
 
 代理行为基于 [bilibili/Index-Translate 的 call_api.py](https://github.com/bilibili/Index-Translate/blob/main/inference/llm/call_api.py) 的 `--serve` 模式，用 TypeScript 实现，并增加 Windows 托盘、登录自启和状态面板。原始脚本、Apache-2.0 许可和来源版本存放在 `vendor/index-translate/`。
+
+多渠道翻译核心来自 [firice/relay-translate](https://github.com/firice/relay-translate)，固定版本和适配说明位于 `vendor/relay-translate/source.json`，保留上游 MIT 许可。
 
 本项目使用 [Apache-2.0](LICENSE) 许可。
 

@@ -1,8 +1,8 @@
 import { app, ipcMain } from "electron";
 import { z } from "zod";
 
-import type { BridgeStatus, ConnectionResult } from "@windows-app/electron";
-import { desktopChannels, portSchema } from "@windows-app/electron";
+import type { BridgeStatus, ConnectionResult, RelaySettings } from "@windows-app/electron";
+import { desktopChannels, portSchema, relaySettingsSchema } from "@windows-app/electron";
 
 import { isTrustedUrl } from "#src/main/renderer-route.ts";
 
@@ -12,10 +12,12 @@ interface Actions {
   stop: () => Promise<void>;
   setPort: (port: number) => Promise<void>;
   setStartup: (enabled: boolean) => void;
-  copyEndpoint: () => void;
+  copyEndpoint: (protocol: "openai" | "deeplx" | "deepl") => Promise<void>;
   testConnection: () => Promise<ConnectionResult>;
   openLogs: () => Promise<void>;
   hide: () => void;
+  setRelay: (settings: RelaySettings) => void;
+  openWorkbench: () => void;
 }
 
 export const setupIpc = (devOrigin: string | null, actions: Actions) => {
@@ -49,8 +51,15 @@ export const setupIpc = (devOrigin: string | null, actions: Actions) => {
     actions.setStartup(z.boolean().parse(value));
     return actions.status();
   });
-  handle(desktopChannels.copy, actions.copyEndpoint);
+  handle(desktopChannels.copy, (value) =>
+    actions.copyEndpoint(z.enum(["openai", "deeplx", "deepl"]).parse(value ?? "openai")),
+  );
   handle(desktopChannels.test, actions.testConnection);
   handle(desktopChannels.logs, actions.openLogs);
   handle(desktopChannels.hide, actions.hide);
+  handle(desktopChannels.relay, (value) => {
+    actions.setRelay(relaySettingsSchema.parse(value));
+    return actions.status();
+  });
+  handle(desktopChannels.workbench, actions.openWorkbench);
 };

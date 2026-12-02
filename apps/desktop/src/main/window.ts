@@ -21,9 +21,9 @@ export const createMainWindow = ({
   icon: string;
 }) => {
   const win = new BrowserWindow({
-    height: 720,
+    height: 660,
     minHeight: 620,
-    minWidth: 440,
+    minWidth: 560,
     title: "Index Translate",
     icon,
     autoHideMenuBar: true,
@@ -36,7 +36,7 @@ export const createMainWindow = ({
       sandbox: true,
       webviewTag: false,
     },
-    width: 500,
+    width: 860,
   });
 
   win.once("ready-to-show", () => {
