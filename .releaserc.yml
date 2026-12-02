@@ -1,0 +1,10 @@
+version:
+  file: apps/desktop/package.json
+  path: $.version
+changelog:
+  files:
+    - path: CHANGELOG.md
+      lang: zh
+tag:
+  prefix: v
+  sign: false

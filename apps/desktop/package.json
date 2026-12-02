@@ -1,0 +1,29 @@
+{
+  "name": "@windows-app/desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Windows tray bridge for Index Translate",
+  "license": "Apache-2.0",
+  "author": "chxpro",
+  "type": "module",
+  "main": "./dist/main/index.js",
+  "imports": {
+    "#src/*": "./src/*"
+  },
+  "scripts": {
+    "build": "vp build --config vite.main.config.ts && vp build --config vite.preload.config.ts",
+    "package": "vp run --filter @windows-app/web build && node scripts/copy-renderer.ts && vp run build && electron-builder --config electron-builder.yml --win --x64",
+    "dev": "vp run build && node scripts/dev.ts"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "@windows-app/config": "workspace:*",
+    "@windows-app/electron": "workspace:*",
+    "electron": "catalog:",
+    "electron-builder": "catalog:",
+    "es-toolkit": "catalog:",
+    "typescript": "catalog:",
+    "vite-plus": "catalog:",
+    "zod": "catalog:"
+  }
+}

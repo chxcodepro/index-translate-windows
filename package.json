@@ -1,0 +1,26 @@
+{
+  "name": "windows-app",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vp run -r --parallel dev",
+    "build": "vp run -r build",
+    "ready": "vp run typegen && vp check && vp test && vp run test:e2e && vp run -r build",
+    "prepare": "vp config",
+    "typegen": "vpx scripts/typegen.ts",
+    "package:desktop": "vp run --filter @windows-app/desktop package",
+    "test:e2e": "vp run --filter @windows-app/web test:e2e"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "@windows-app/config": "workspace:*",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
+  },
+  "engines": {
+    "node": ">=24.15.0"
+  },
+  "packageManager": "pnpm@12.21.0"
+}

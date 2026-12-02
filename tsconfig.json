@@ -1,0 +1,4 @@
+{
+  "extends": "@windows-app/config/typescript/node.json",
+  "include": ["vite.config.ts", "scripts/typegen.ts"]
+}

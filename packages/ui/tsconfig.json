@@ -1,0 +1,4 @@
+{
+  "extends": "@windows-app/config/typescript/react.json",
+  "include": ["src"]
+}
