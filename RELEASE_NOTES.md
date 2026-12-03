@@ -1,6 +1,6 @@
-# v1.2.0
+# v1.2.1
 
-- 新增豆包翻译渠道（豆包 AI / 火山引擎 / 微软），在面板「豆包账号」登录后即可使用。
-- 模型名 `doubao/mt`、`doubao-volcengine/mt`、`doubao-microsoft/mt`，支持 OpenAI、DeepLX、DeepL 接口与翻译工作台。
-- `doubao` 不再指向火山引擎渠道，原先依赖该别名的客户端请改用 `volcengine/mt`。
+- 豆包渠道只保留豆包 AI（`doubao/mt`），在面板「豆包账号」登录后使用。
+- 移除与已有渠道重复的 `doubao-volcengine/mt`、`doubao-microsoft/mt`，请改用免登录的 `volcengine/mt`、`microsoft/mt`。
+- 1.2.0 中选择了已移除渠道的设置会在启动时恢复为默认渠道设置。
 - Windows x64 便携版与当前用户安装版。
