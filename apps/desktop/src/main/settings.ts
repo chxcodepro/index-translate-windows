@@ -51,7 +51,12 @@ export const savePort = (port: number) => {
 const relayFile = () => path.join(settingsDirectory(), "channels.json");
 export const loadRelay = (): RelaySettings => {
   if (!existsSync(relayFile())) return relaySettingsSchema.parse({});
-  return relaySettingsSchema.parse(JSON.parse(readFileSync(relayFile(), "utf8")));
+  try {
+    return relaySettingsSchema.parse(JSON.parse(readFileSync(relayFile(), "utf8")));
+  } catch {
+    log("Invalid saved channel settings; using default channel settings");
+    return relaySettingsSchema.parse({});
+  }
 };
 export const saveRelay = (settings: RelaySettings) => {
   mkdirSync(settingsDirectory(), { recursive: true });

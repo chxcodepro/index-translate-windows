@@ -28,8 +28,6 @@ const channels = [
   { id: "google", label: "Google" },
   { id: "volcengine", label: "火山引擎" },
   { id: "doubao", label: "豆包 AI" },
-  { id: "doubao-volcengine", label: "豆包 · 火山引擎" },
-  { id: "doubao-microsoft", label: "豆包 · 微软" },
 ] as const;
 const accountLabels = {
   checking: "正在检测",

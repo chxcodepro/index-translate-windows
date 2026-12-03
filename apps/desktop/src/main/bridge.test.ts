@@ -166,7 +166,7 @@ test("machine models reach Relay with the complete original messages", async () 
     { role: "user", content: "First paragraph.\n\nSecond paragraph." },
   ];
   try {
-    for (const model of ["google/mt", "doubao/mt", "doubao-volcengine/mt", "doubao-microsoft/mt"]) {
+    for (const model of ["google/mt", "doubao/mt"]) {
       const response = await fetch(bridge.endpoint, {
         method: "POST",
         body: JSON.stringify({ model, messages, stream: false }),
@@ -174,8 +174,8 @@ test("machine models reach Relay with the complete original messages", async () 
       expect(response.status).toBe(200);
       expect(body).toEqual({ model, messages, stream: false });
     }
-    expect(relayed).toBe(4);
-    expect(bridge.requests).toBe(4);
+    expect(relayed).toBe(2);
+    expect(bridge.requests).toBe(2);
   } finally {
     await bridge.stop();
   }

@@ -102,31 +102,22 @@ test("Doubao batches stay within its limits and answers are placed by their inde
   }
 });
 
-test("each Doubao channel selects its own engine", async () => {
-  const services: string[] = [];
+test("Doubao answers framed with CRLF are read in Traditional Chinese", async () => {
   const bridge = await startRelay(async (_url, init) => {
     if (typeof init.body !== "string") throw new Error("Expected a JSON request body");
     const body = doubaoRequest.parse(JSON.parse(init.body));
-    services.push(body.translate_service);
     const items = [{ index: 0, res: `${body.target_lang} 你好`, detect_lang: "en" }];
     // CRLF framing, as a line-normalising proxy would deliver it.
     return stream([itemsFrame(items), doneFrame], "\r\n");
   });
   try {
-    for (const [model, service] of [
-      ["doubao/mt", "1"],
-      ["doubao-volcengine/mt", "0"],
-      ["doubao-microsoft/mt", "3"],
-    ]) {
-      const response = await translate(bridge, {
-        text: ["Hello"],
-        target_lang: "ZH-HANT",
-        model,
-      });
-      expect(response.status).toBe(200);
-      expect(deeplAnswer.parse(await response.json()).translations[0]?.text).toBe("zh-Hant 你好");
-      expect(services.at(-1)).toBe(service);
-    }
+    const response = await translate(bridge, {
+      text: ["Hello"],
+      target_lang: "ZH-HANT",
+      model: "doubao/mt",
+    });
+    expect(response.status).toBe(200);
+    expect(deeplAnswer.parse(await response.json()).translations[0]?.text).toBe("zh-Hant 你好");
   } finally {
     await bridge.stop();
   }

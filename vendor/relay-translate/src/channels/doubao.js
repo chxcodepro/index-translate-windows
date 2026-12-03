@@ -1,7 +1,12 @@
 import { CONFIG } from "../config.js";
 import { upstreamFetch, UpstreamError } from "../http.js";
 
+const ID = "doubao";
 const STREAM_URL = "https://www.doubao.com/samantha/plugin/stream_article_translate";
+// translate_service goes on the wire as a string; "1" is Doubao AI. The endpoint's "0" and
+// "3" engines return the same text as the volcengine and microsoft channels, which reach
+// those translators without a Doubao sign-in.
+const SERVICE = "1";
 
 // The server rejects batches past 100 items and truncates the output of batches past
 // 10,000 characters; 50 items keeps a two-times margin under the item limit.
@@ -109,34 +114,34 @@ function parseJson(text) {
   }
 }
 
-function serverError(channel, code, message) {
+function serverError(code, message) {
   if (code === LOGIN_EXPIRED) {
     return new UpstreamError("豆包未登录或登录已过期，请在 Index Translate 面板登录豆包账号。", {
-      channel,
+      channel: ID,
       code: "doubao_login_required",
       detail: message,
     });
   }
   const reason = [code === undefined ? "" : `错误码 ${code}`, message ?? ""].filter(Boolean);
   return new UpstreamError(`豆包翻译失败${reason.length ? `：${reason.join("，")}` : ""}`, {
-    channel,
+    channel: ID,
     code: "upstream_bad_response",
     detail: message,
   });
 }
 
-async function translateChunk(channel, engine, texts, target, signal) {
+async function translateChunk(texts, target, signal) {
   const response = await upstreamFetch(STREAM_URL, {
     method: "POST",
     accept: "*/*",
     body: JSON.stringify({
       raw_text: texts,
       target_lang: target,
-      translate_service: engine,
+      translate_service: SERVICE,
       scene: SCENE,
       frontend_source: 1,
     }),
-    channel,
+    channel: ID,
     signal,
     timeoutMs: TIMEOUT_MS,
     fetcher: request,
@@ -147,7 +152,7 @@ async function translateChunk(channel, engine, texts, target, signal) {
     body = await response.text();
   } catch (error) {
     throw new UpstreamError(`豆包翻译流读取失败: ${error?.message || error}`, {
-      channel,
+      channel: ID,
       code: "upstream_unreachable",
     });
   }
@@ -156,7 +161,7 @@ async function translateChunk(channel, engine, texts, target, signal) {
   // with HTTP 200 instead of a stream.
   if (body.trimStart().startsWith("{")) {
     const frame = parseJson(body);
-    throw serverError(channel, frame?.code, frame?.msg);
+    throw serverError(frame?.code, frame?.msg);
   }
 
   const items = new Map();
@@ -167,10 +172,10 @@ async function translateChunk(channel, engine, texts, target, signal) {
       continue;
     }
     const frame = parseJson(event.data);
-    if (event.event === "err") throw serverError(channel, frame?.code ?? STREAM_ERROR, frame?.msg);
+    if (event.event === "err") throw serverError(frame?.code ?? STREAM_ERROR, frame?.msg);
     if (event.event !== "json" || !frame) continue;
     if (typeof frame.code === "number" && frame.code !== 0) {
-      throw serverError(channel, frame.code, frame.msg);
+      throw serverError(frame.code, frame.msg);
     }
     for (const item of Array.isArray(frame.data?.items) ? frame.data.items : []) {
       if (!Number.isInteger(item?.index) || typeof item.res !== "string") continue;
@@ -186,43 +191,34 @@ async function translateChunk(channel, engine, texts, target, signal) {
   const missing = texts.filter((_, index) => !items.has(index)).length;
   if (missing > 0) {
     throw new UpstreamError(done ? `豆包缺少 ${missing} 段译文` : "豆包翻译流在完成前中断", {
-      channel,
+      channel: ID,
       code: "upstream_bad_response",
     });
   }
   return texts.map((_, index) => items.get(index));
 }
 
-function doubaoChannel({ id, label, engine }) {
-  return {
-    id,
-    kind: "mt",
-    label,
-    vendor: "Doubao",
-    supports: { batch: true, html: false, autoDetect: true, maxBatch: MAX_ITEMS },
-    defaultChunkChars: () => CONFIG.mtChunkChars,
+export const doubao = {
+  id: ID,
+  kind: "mt",
+  label: "豆包 AI 翻译",
+  vendor: "Doubao",
+  supports: { batch: true, html: false, autoDetect: true, maxBatch: MAX_ITEMS },
+  defaultChunkChars: () => CONFIG.mtChunkChars,
 
-    async translateBatch({ texts, target, signal }) {
-      const lang = toDoubaoLang(target);
-      if (!lang) {
-        throw new UpstreamError(`豆包翻译不支持目标语言 ${target}`, {
-          channel: id,
-          statusCode: 400,
-          code: "unsupported_language",
-        });
-      }
-      const results = [];
-      for (const batch of splitBatches(texts)) {
-        results.push(...(await translateChunk(id, engine, batch, lang, signal)));
-      }
-      return results;
-    },
-  };
-}
-
-// translate_service is a string on the wire: "1" Doubao AI, "0" Volcengine, "3" Microsoft.
-export const doubaoChannels = [
-  doubaoChannel({ id: "doubao", label: "豆包 AI 翻译", engine: "1" }),
-  doubaoChannel({ id: "doubao-volcengine", label: "豆包 · 火山引擎", engine: "0" }),
-  doubaoChannel({ id: "doubao-microsoft", label: "豆包 · 微软", engine: "3" }),
-];
+  async translateBatch({ texts, target, signal }) {
+    const lang = toDoubaoLang(target);
+    if (!lang) {
+      throw new UpstreamError(`豆包翻译不支持目标语言 ${target}`, {
+        channel: ID,
+        statusCode: 400,
+        code: "unsupported_language",
+      });
+    }
+    const results = [];
+    for (const batch of splitBatches(texts)) {
+      results.push(...(await translateChunk(batch, lang, signal)));
+    }
+    return results;
+  },
+};

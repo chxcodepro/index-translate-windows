@@ -25,17 +25,7 @@ export const desktopChannels = {
 
 export const portSchema = z.number().int().min(1024).max(65535);
 export const relaySettingsSchema = z.object({
-  channel: z
-    .enum([
-      "bilibili",
-      "microsoft",
-      "google",
-      "volcengine",
-      "doubao",
-      "doubao-volcengine",
-      "doubao-microsoft",
-    ])
-    .default("bilibili"),
+  channel: z.enum(["bilibili", "microsoft", "google", "volcengine", "doubao"]).default("bilibili"),
   model: z
     .enum(["Index-Translate-35B-A3B", "Index-Translate-9B", "Index-Translate-2B"])
     .default("Index-Translate-35B-A3B"),

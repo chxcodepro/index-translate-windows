@@ -4,8 +4,8 @@ Windows 本地翻译代理，连接 [Index-Translate](https://github.com/bilibil
 
 ## 下载
 
-- [便携版 EXE](https://github.com/chxcodepro/index-translate-windows/releases/latest/download/Index-Translate-1.2.0-x64.exe)：放到固定目录后直接运行。
-- [安装版 EXE](https://github.com/chxcodepro/index-translate-windows/releases/latest/download/Index-Translate-Setup-1.2.0-x64.exe)：安装到当前用户目录。
+- [便携版 EXE](https://github.com/chxcodepro/index-translate-windows/releases/latest/download/Index-Translate-1.2.1-x64.exe)：放到固定目录后直接运行。
+- [安装版 EXE](https://github.com/chxcodepro/index-translate-windows/releases/latest/download/Index-Translate-Setup-1.2.1-x64.exe)：安装到当前用户目录。
 - [全部 Releases](https://github.com/chxcodepro/index-translate-windows/releases)
 
 支持 Windows x64。
@@ -39,15 +39,9 @@ Windows 本地翻译代理，连接 [Index-Translate](https://github.com/bilibil
 
 ### 豆包翻译
 
-豆包渠道调用 www.doubao.com 网页版的翻译接口，需要豆包账号：在面板「豆包账号」点击「登录」，在弹出的豆包窗口完成登录后窗口自动关闭，状态变为「已登录」。登录态只保存在本程序的独立浏览器会话里，「退出登录」会清除它。
+豆包渠道调用 www.doubao.com 网页版的翻译接口，使用豆包 AI 引擎，模型名为 `doubao/mt`，需要豆包账号：在面板「豆包账号」点击「登录」，在弹出的豆包窗口完成登录后窗口自动关闭，状态变为「已登录」。登录态只保存在本程序的独立浏览器会话里，「退出登录」会清除它。
 
-| 模型                   | 豆包翻译引擎 |
-| ---------------------- | ------------ |
-| `doubao/mt`            | 豆包 AI      |
-| `doubao-volcengine/mt` | 火山引擎     |
-| `doubao-microsoft/mt`  | 微软         |
-
-单次请求按豆包接口上限分批（每批最多 50 段、1 万字符）。登录过期时接口返回「豆包未登录或登录已过期」，重新登录即可。豆包渠道不参与其他渠道的失败自动切换。`doubao` 不再是火山引擎渠道的别名；原先用 `doubao/mt` 调用火山引擎的客户端请改用 `volcengine/mt`。
+单次请求按豆包接口上限分批（每批最多 50 段、1 万字符）。登录过期时接口返回「豆包未登录或登录已过期」，重新登录即可。豆包渠道不参与其他渠道的失败自动切换。`doubao` 不再是火山引擎渠道的别名；原先用 `doubao/mt` 调用火山引擎的客户端请改用 `volcengine/mt`。豆包接口另带的火山引擎、微软引擎与本程序已有的 `volcengine/mt`、`microsoft/mt` 译文相同，直接使用这两个渠道即可，无需登录。
 
 | 接口   | 默认地址                                     |
 | ------ | -------------------------------------------- |

@@ -132,16 +132,7 @@ export class TranslationBridge extends EventEmitter {
         data: [
           ...models,
           ...(this.relay
-            ? [
-                "auto",
-                "bilibili/llm",
-                "microsoft/mt",
-                "google/mt",
-                "volcengine/mt",
-                "doubao/mt",
-                "doubao-volcengine/mt",
-                "doubao-microsoft/mt",
-              ]
+            ? ["auto", "bilibili/llm", "microsoft/mt", "google/mt", "volcengine/mt", "doubao/mt"]
             : []),
         ].map((id) => ({
           id,
@@ -213,9 +204,7 @@ export class TranslationBridge extends EventEmitter {
       }
       const model = typeof payload.model === "string" ? payload.model : "";
       const channelModel =
-        /^(?:microsoft|google|volcengine|doubao(?:-volcengine|-microsoft)?|mt|llm|upstream|custom)(?:\/|$)/i.test(
-          model,
-        );
+        /^(?:microsoft|google|volcengine|doubao|mt|llm|upstream|custom)(?:\/|$)/i.test(model);
       const defaultMachine =
         (!model || model === "auto") && this.relaySettings.channel !== "bilibili";
       if (this.relay && route !== "/responses" && (channelModel || defaultMachine)) {
