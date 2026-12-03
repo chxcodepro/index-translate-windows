@@ -1,11 +1,12 @@
 import { CONFIG, PREFIX_LLM, PREFIX_MT } from "../config.js";
 import { bilibili } from "./bilibili.js";
+import { doubaoChannels } from "./doubao.js";
 import { google } from "./google.js";
 import { microsoft } from "./microsoft.js";
 import { upstream } from "./upstream.js";
 import { volcengine } from "./volcengine.js";
 
-export const ALL_CHANNELS = [microsoft, google, volcengine, bilibili, upstream];
+export const ALL_CHANNELS = [microsoft, google, volcengine, ...doubaoChannels, bilibili, upstream];
 
 export function listChannels({ includeUnavailable = false } = {}) {
   return ALL_CHANNELS.filter(

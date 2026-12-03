@@ -18,6 +18,8 @@ interface Actions {
   hide: () => void;
   setRelay: (settings: RelaySettings) => void;
   openWorkbench: () => void;
+  loginDoubao: () => void;
+  logoutDoubao: () => Promise<void>;
 }
 
 export const setupIpc = (devOrigin: string | null, actions: Actions) => {
@@ -62,4 +64,12 @@ export const setupIpc = (devOrigin: string | null, actions: Actions) => {
     return actions.status();
   });
   handle(desktopChannels.workbench, actions.openWorkbench);
+  handle(desktopChannels.doubaoLogin, () => {
+    actions.loginDoubao();
+    return actions.status();
+  });
+  handle(desktopChannels.doubaoLogout, async () => {
+    await actions.logoutDoubao();
+    return actions.status();
+  });
 };

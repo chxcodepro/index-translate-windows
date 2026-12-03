@@ -26,6 +26,10 @@ const desktop: DesktopApi = {
   setRelay: async (settings) =>
     bridgeStatusSchema.parse(await ipcRenderer.invoke(desktopChannels.relay, settings)),
   openWorkbench: () => ipcRenderer.invoke(desktopChannels.workbench),
+  loginDoubao: async () =>
+    bridgeStatusSchema.parse(await ipcRenderer.invoke(desktopChannels.doubaoLogin)),
+  logoutDoubao: async () =>
+    bridgeStatusSchema.parse(await ipcRenderer.invoke(desktopChannels.doubaoLogout)),
   onStatus: (callback) => {
     const listener = (_event: Electron.IpcRendererEvent, value: unknown) =>
       callback(bridgeStatusSchema.parse(value));

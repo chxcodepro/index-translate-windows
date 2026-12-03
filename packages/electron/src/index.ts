@@ -19,17 +19,34 @@ export const desktopChannels = {
   hide: "bridge:hide",
   relay: "bridge:relay",
   workbench: "bridge:workbench",
+  doubaoLogin: "doubao:login",
+  doubaoLogout: "doubao:logout",
 } as const;
 
 export const portSchema = z.number().int().min(1024).max(65535);
 export const relaySettingsSchema = z.object({
-  channel: z.enum(["bilibili", "microsoft", "google", "volcengine"]).default("bilibili"),
+  channel: z
+    .enum([
+      "bilibili",
+      "microsoft",
+      "google",
+      "volcengine",
+      "doubao",
+      "doubao-volcengine",
+      "doubao-microsoft",
+    ])
+    .default("bilibili"),
   model: z
     .enum(["Index-Translate-35B-A3B", "Index-Translate-9B", "Index-Translate-2B"])
     .default("Index-Translate-35B-A3B"),
   fallback: z.boolean().default(true),
 });
 export type RelaySettings = z.infer<typeof relaySettingsSchema>;
+export const doubaoAccountSchema = z.object({
+  state: z.enum(["checking", "signedOut", "signedIn", "expired", "unreachable"]),
+  detail: z.string(),
+});
+export type DoubaoAccount = z.infer<typeof doubaoAccountSchema>;
 export const bridgeStatusSchema = z.object({
   phase: z.enum(["starting", "running", "stopping", "stopped", "error"]),
   port: portSchema,
@@ -41,6 +58,7 @@ export const bridgeStatusSchema = z.object({
   canSetStartup: z.boolean(),
   version: z.string(),
   relay: relaySettingsSchema,
+  doubao: doubaoAccountSchema,
 });
 export const connectionResultSchema = z.object({ ok: z.boolean(), message: z.string() });
 export type BridgeStatus = z.infer<typeof bridgeStatusSchema>;
@@ -68,5 +86,7 @@ export interface DesktopApi {
   hide: () => Promise<void>;
   setRelay: (settings: RelaySettings) => Promise<BridgeStatus>;
   openWorkbench: () => Promise<void>;
+  loginDoubao: () => Promise<BridgeStatus>;
+  logoutDoubao: () => Promise<BridgeStatus>;
   onStatus: (callback: (status: BridgeStatus) => void) => () => void;
 }

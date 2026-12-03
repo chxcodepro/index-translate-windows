@@ -46,6 +46,8 @@ export async function upstreamFetch(url, options = {}) {
     signal,
     channel = "unknown",
     accept = "application/json",
+    fetcher = request,
+    credentials = "omit",
   } = options;
 
   const safeHeaders = {
@@ -69,14 +71,14 @@ export async function upstreamFetch(url, options = {}) {
     const merged = anySignal([signal, timeoutSignal]);
     const startedAt = Date.now();
     try {
-      const response = await request(url, {
+      const response = await fetcher(url, {
         method,
         headers: safeHeaders,
         body,
         signal: merged,
         redirect: "follow",
 
-        credentials: "omit",
+        credentials,
         referrerPolicy: "no-referrer",
         cache: "no-store",
       });

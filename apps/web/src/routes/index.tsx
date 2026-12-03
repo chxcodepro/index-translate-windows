@@ -27,7 +27,17 @@ const channels = [
   { id: "microsoft", label: "微软 Edge" },
   { id: "google", label: "Google" },
   { id: "volcengine", label: "火山引擎" },
+  { id: "doubao", label: "豆包 AI" },
+  { id: "doubao-volcengine", label: "豆包 · 火山引擎" },
+  { id: "doubao-microsoft", label: "豆包 · 微软" },
 ] as const;
+const accountLabels = {
+  checking: "正在检测",
+  signedOut: "未登录",
+  signedIn: "已登录",
+  expired: "登录已过期",
+  unreachable: "无法检测",
+};
 const models = ["Index-Translate-35B-A3B", "Index-Translate-9B", "Index-Translate-2B"] as const;
 const messageOf = (reason: unknown) =>
   (reason instanceof Error ? reason.message : String(reason)).replace(
@@ -263,6 +273,37 @@ const HomePage = () => {
                 <option value="mt">机器翻译</option>
               )}
             </select>
+          </div>
+          <div className="setting-row account-row">
+            <span>豆包账号</span>
+            <div className="account-controls">
+              <span
+                className={
+                  "account-state " +
+                  (state?.doubao.state === "signedIn"
+                    ? "success-message"
+                    : state?.doubao.state === "expired" || state?.doubao.state === "unreachable"
+                      ? "error-message"
+                      : "subtle")
+                }
+                title={state?.doubao.detail || undefined}
+              >
+                {state ? accountLabels[state.doubao.state] : "正在读取"}
+              </span>
+              <button
+                className="small-button"
+                disabled={!state || busy || state.doubao.state === "checking"}
+                onClick={() =>
+                  void run(() =>
+                    state?.doubao.state === "signedIn"
+                      ? desktop.logoutDoubao()
+                      : desktop.loginDoubao(),
+                  )
+                }
+              >
+                {state?.doubao.state === "signedIn" ? "退出登录" : "登录"}
+              </button>
+            </div>
           </div>
           <label className="setting-row">
             <span>机器翻译回退</span>

@@ -8,6 +8,7 @@
     "Retain the original translation workbench with local interface addresses and accurate privacy copy",
     "Preserve all paragraphs when extracting OpenAI translation text",
     "Allow per-request fallback control for channel comparisons",
-    "Honor disabled logging"
+    "Honor disabled logging",
+    "Add Doubao (www.doubao.com) translation channels for its Doubao AI, Volcengine and Microsoft engines; the host injects a fetch bound to the signed-in session, and the Volcengine channel no longer answers to the doubao alias"
   ]
 }

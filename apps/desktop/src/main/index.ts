@@ -13,11 +13,13 @@ import {
   shell,
   Tray,
 } from "electron";
+import { z } from "zod";
 
 import type { BridgeStatus, ConnectionResult, RelaySettings } from "@windows-app/electron";
 import { desktopChannels, portSchema, rendererOrigin } from "@windows-app/electron";
 
 import { TranslationBridge } from "#src/main/bridge.ts";
+import { DoubaoSession } from "#src/main/doubao.ts";
 import { setupIpc } from "#src/main/ipc.ts";
 import { loadRelayEngine } from "#src/main/relay.ts";
 import { parseLoopbackOrigin } from "#src/main/renderer-route.ts";
@@ -48,6 +50,7 @@ const devOrigin = process.env.ELECTRON_RENDERER_URL
 let window: BrowserWindow | null = null;
 let tray: Tray | null = null;
 let bridge: TranslationBridge;
+let doubao: DoubaoSession;
 let quitting = false;
 let workbench: BrowserWindow | null = null;
 const assetDirectory = app.isPackaged
@@ -65,6 +68,7 @@ const status = (): BridgeStatus => ({
   canSetStartup: app.isPackaged,
   version: app.getVersion(),
   relay: bridge.relaySettings,
+  doubao: doubao.account,
 });
 
 const open = () => {
@@ -199,6 +203,7 @@ const setPort = async (port: number) => {
   update();
 };
 
+const upstreamFailure = z.object({ error: z.object({ message: z.string() }) });
 const testConnection = async (): Promise<ConnectionResult> => {
   if (bridge.phase !== "running") return { ok: false, message: "请先启动本地服务。" };
   try {
@@ -219,11 +224,17 @@ const testConnection = async (): Promise<ConnectionResult> => {
       }),
       signal: AbortSignal.timeout(30_000),
     });
-    if (!response.ok)
+    if (!response.ok) {
+      const failure = upstreamFailure.safeParse(await response.json().catch(() => null));
       return {
         ok: false,
-        message: "连接测试失败：HTTP " + response.status + "，可打开日志查看详情。",
+        message:
+          "连接测试失败：" +
+          (failure.success
+            ? failure.data.error.message
+            : "HTTP " + response.status + "，可打开日志查看详情。"),
       };
+    }
     const data: unknown = await response.json();
     if (
       typeof data === "object" &&
@@ -251,7 +262,8 @@ const start = async () => {
   const engineDirectory = app.isPackaged
     ? path.join(process.resourcesPath, "relay-engine")
     : path.join(import.meta.dirname, "../../../../vendor/relay-translate");
-  const relay = await loadRelayEngine(engineDirectory, fetcher, log);
+  doubao = new DoubaoSession(log);
+  const relay = await loadRelayEngine(engineDirectory, fetcher, doubao.fetch, log);
   bridge = new TranslationBridge(loadPort(), fetcher, log, relay);
   bridge.configureRelay(loadRelay());
   if (!devOrigin) serveRenderer({ rendererRoot: path.join(import.meta.dirname, "../renderer") });
@@ -269,6 +281,8 @@ const start = async () => {
     openLogs,
     setRelay,
     openWorkbench,
+    loginDoubao: () => doubao.openLogin(),
+    logoutDoubao: () => doubao.logout(),
     hide: () => {
       window?.close();
     },
@@ -276,7 +290,9 @@ const start = async () => {
   tray = new Tray(path.join(assetDirectory, "tray-stopped.png"));
   tray.on("click", open);
   bridge.on("changed", update);
+  doubao.on("changed", update);
   update();
+  void doubao.refresh();
   await bridge.start();
   if (!process.argv.includes("--autostart")) open();
   else if (bridge.phase === "error")

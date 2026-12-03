@@ -15,7 +15,7 @@ export const volcengine = {
   kind: "mt",
   label: "火山引擎翻译",
   vendor: "Volcengine",
-  aliases: ["volc", "doubao", "bytedance", "huoshan"],
+  aliases: ["volc", "bytedance", "huoshan"],
   supports: { batch: false, html: false, autoDetect: true },
   defaultChunkChars: () => CONFIG.mtChunkChars,
 

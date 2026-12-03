@@ -16,6 +16,7 @@ export interface RelayAdapter {
 export async function loadRelayEngine(
   directory: string,
   fetcher: Fetcher,
+  doubaoFetcher: Fetcher,
   log: (message: string) => void,
 ): Promise<RelayAdapter> {
   const load = async (file: string): Promise<unknown> =>
@@ -34,6 +35,11 @@ export async function loadRelayEngine(
       ),
     })
     .parse(await load("src/http.js"));
+  const doubao = z
+    .object({
+      setDoubaoFetch: z.custom<(fetcher: Fetcher) => void>((value) => typeof value === "function"),
+    })
+    .parse(await load("src/channels/doubao.js"));
   const logger = z
     .object({
       setLogSink: z.custom<(writer: (message: string) => void) => void>(
@@ -49,6 +55,7 @@ export async function loadRelayEngine(
     })
     .parse(await load("src/config.js")).CONFIG;
   http.setUpstreamFetch(fetcher);
+  doubao.setDoubaoFetch(doubaoFetcher);
   logger.setLogSink(log);
   config.accessToken = "";
   return {

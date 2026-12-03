@@ -264,6 +264,18 @@ code {
 .startup-row {
   cursor: pointer;
 }
+.account-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.account-state {
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .port-controls {
   display: flex;
   gap: 6px;
@@ -395,7 +407,8 @@ footer {
     grid-column: 1/-1;
     min-height: 24px;
   }
-  .settings .startup-row {
+  .settings .startup-row,
+  .settings .account-row {
     grid-column: 1/-1;
   }
   .app-heading {

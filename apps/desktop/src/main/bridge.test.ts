@@ -143,6 +143,7 @@ test("Relay selection retains explicit Index models and the Responses payload", 
 
 test("machine models reach Relay with the complete original messages", async () => {
   let body: unknown;
+  let relayed = 0;
   const bridge = new TranslationBridge(
     0,
     async () => {
@@ -152,6 +153,7 @@ test("machine models reach Relay with the complete original messages", async () 
     {
       configure() {},
       async handle(_request, response, supplied) {
+        relayed++;
         body = JSON.parse(supplied?.toString("utf8") ?? "null");
         response.writeHead(200, { "Content-Type": "application/json" });
         response.end(JSON.stringify({ choices: [{ message: { content: "第一段\n\n第二段" } }] }));
@@ -164,13 +166,16 @@ test("machine models reach Relay with the complete original messages", async () 
     { role: "user", content: "First paragraph.\n\nSecond paragraph." },
   ];
   try {
-    const response = await fetch(bridge.endpoint, {
-      method: "POST",
-      body: JSON.stringify({ model: "google/mt", messages, stream: false }),
-    });
-    expect(response.status).toBe(200);
-    expect(body).toEqual({ model: "google/mt", messages, stream: false });
-    expect(bridge.requests).toBe(1);
+    for (const model of ["google/mt", "doubao/mt", "doubao-volcengine/mt", "doubao-microsoft/mt"]) {
+      const response = await fetch(bridge.endpoint, {
+        method: "POST",
+        body: JSON.stringify({ model, messages, stream: false }),
+      });
+      expect(response.status).toBe(200);
+      expect(body).toEqual({ model, messages, stream: false });
+    }
+    expect(relayed).toBe(4);
+    expect(bridge.requests).toBe(4);
   } finally {
     await bridge.stop();
   }
