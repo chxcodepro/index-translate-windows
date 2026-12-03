@@ -4,8 +4,8 @@ Windows 本地翻译代理，连接 [Index-Translate](https://github.com/bilibil
 
 ## 下载
 
-- [便携版 EXE](https://github.com/chxcodepro/index-translate-windows/releases/latest/download/Index-Translate-1.1.0-x64.exe)：放到固定目录后直接运行。
-- [安装版 EXE](https://github.com/chxcodepro/index-translate-windows/releases/latest/download/Index-Translate-Setup-1.1.0-x64.exe)：安装到当前用户目录。
+- [便携版 EXE](https://github.com/chxcodepro/index-translate-windows/releases/latest/download/Index-Translate-1.1.1-x64.exe)：放到固定目录后直接运行。
+- [安装版 EXE](https://github.com/chxcodepro/index-translate-windows/releases/latest/download/Index-Translate-Setup-1.1.1-x64.exe)：安装到当前用户目录。
 - [全部 Releases](https://github.com/chxcodepro/index-translate-windows/releases)
 
 支持 Windows x64。

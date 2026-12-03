@@ -1,6 +1,6 @@
 {
   "name": "@windows-app/desktop",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "description": "Windows tray bridge for Index Translate",
   "license": "Apache-2.0",
@@ -12,7 +12,7 @@
   },
   "scripts": {
     "build": "vp build --config vite.main.config.ts && vp build --config vite.preload.config.ts",
-    "package": "vp run --filter @windows-app/web build && node scripts/copy-renderer.ts && vp run build && electron-builder --config electron-builder.yml --win --x64",
+    "package": "vp run --filter @windows-app/web build && node scripts/copy-renderer.ts && vp run build && electron-builder --config electron-builder.yml --win --x64 --publish never",
     "dev": "vp run build && node scripts/dev.ts"
   },
   "devDependencies": {
